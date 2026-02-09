@@ -15,16 +15,14 @@ from transformers import EvalPrediction
 
 
 def add_question_mark(example):
-    """Adds a question mark to the question."""
+    """Add a question mark to the question."""
     example["question"] = example["question"] + "?"
     return example
 
 
 def compute_metrics(pred: EvalPrediction, no_answers: bool = True):
-    """Compute all relevant QA metrics"""
-    metric = load_metric(
-        "./metrics/customsquadv2" if no_answers else "./metrics/customsquad"
-    )
+    """Compute all relevant QA metrics."""
+    metric = load_metric("./metrics/customsquadv2" if no_answers else "./metrics/customsquad")
     return metric.compute(predictions=pred.predictions, references=pred.label_ids)
 
 
@@ -37,7 +35,7 @@ def convert_empty_answers(example):
 
 
 def limit_question(example, question):
-    """Only returns example if question equal to input question."""
+    """Return an example if question equal to input question."""
     possible_questions = [
         "",
         "city",
@@ -58,9 +56,7 @@ def limit_question(example, question):
         "zip",
     ]
     if question not in possible_questions:
-        logging.info(
-            f"Question '{question}' is not valid, no filter will be applied!!!"
-        )
+        logging.info(f"Question '{question}' is not valid, no filter will be applied!!!")
         return True
     else:
         return example["question"] == question
@@ -72,10 +68,10 @@ def replace_rune(example):
     return example
 
 
-def prepare_train_features(
-    example, tokenizer, max_length=384, doc_stride=128, pad_on_right=True
-):
-    """Tokenize the example with truncation and padding, but keep the overflows using a stride.
+def prepare_train_features(example, tokenizer, max_length=384, doc_stride=128, pad_on_right=True):
+    """Prepare the training features.
+
+    Tokenize the example with truncation and padding, but keep the overflows using a stride.
     This results in one example possible giving several features when a context is long,
     each of those features having a context that overlaps a bit the context of the
     previous feature.
@@ -102,7 +98,6 @@ def prepare_train_features(
     # impossible answers are labeled with the index of the CLS token
     # all datasets (train, val, test) are tokenized here
     for i, offsets in enumerate(offset_mapping):
-
         input_ids = tokenized_example["input_ids"][i]
         cls_index = input_ids.index(tokenizer.cls_token_id)
         sequence_ids = tokenized_example.sequence_ids(i)
@@ -158,7 +153,9 @@ def prepare_train_features(
 def prepare_validation_features(
     example, tokenizer, max_length=384, doc_stride=128, pad_on_right=True
 ):
-    """Tokenize example with truncation and maybe padding, but keep the overflows
+    """Prepare the validation features.
+
+    Tokenize example with truncation and maybe padding, but keep the overflows
     using a stride. This results in one example possible giving several features
     when a context is long, each of those features having a
     context that overlaps a bit the context of the previous feature.
@@ -212,55 +209,57 @@ def postprocess_qa_predictions(
     output_dir: Optional[str] = "../detailed-results",
     prefix: Optional[str] = None,
 ) -> collections.OrderedDict:
-    """Post-processes the predictions of a question-answering model to convert them to answers
-        that are substrings of the original contexts.
-        This is the base postprocessing functions for models that only return start and end logits.
+    """Postprocess the QA predictions.
+
+    Post-processes the predictions of a question-answering model to convert them to answers that
+    are substrings of the original contexts. This is the base postprocessing functions for models
+    that only return start and end logits.
 
     Parameters
     ----------
-        examples : dict
-            The non-preprocessed dataset.
-        features : dict
-            The processed dataset.
-        predictions : tuple[np.ndarray, np.ndarray]
-            The predictions of the model: two arrays containing the start logits
-            and the end logits respectively. Its first dimension must match the number of elements
-            of `features`.
-        max_answer_length : int, default=20
-            The maximum length of an answer that can be generated. This is needed because the
-            start and end predictions are not conditioned on one another.
-        n_best_size : int, default=20
-            The total number of n-best predictions to generate when looking for an answer.
-        no_answers : bool, default=True
-            Whether or not the underlying dataset contains examples with no answers.
-        null_score_diff_threshold : float, default=0.0
-            The threshold used to select the null answer: if the best answer has a score that is
-            less than the score of the null answer minus this threshold, the null answer is
-            selected for this example (note that the score of the null answer for an example
-            giving several features is the minimum of the scores for the null answer on
-            each feature: all features must be aligned on the fact
-            they `want` to predict a null answer). Only useful when `no_answers=True`.
-        output_dir : str, default='../detailed-results'
-            If provided, the dictionaries of predictions, n_best predictions
-            (with their scores and logits) and, if `no_answers=True`, the dictionary of the scores
-            differences between best and null answers, are saved in `output_dir`.
-        prefix : str, default=None
-            If provided, the dictionaries mentioned above are saved with `prefix`
-            added to their names.
+    examples : dict
+        The non-preprocessed dataset.
+    features : dict
+        The processed dataset.
+    predictions : tuple[np.ndarray, np.ndarray]
+        The predictions of the model: two arrays containing the start logits
+        and the end logits respectively. Its first dimension must match the number of elements
+        of `features`.
+    max_answer_length : int, default=20
+        The maximum length of an answer that can be generated. This is needed because the
+        start and end predictions are not conditioned on one another.
+    n_best_size : int, default=20
+        The total number of n-best predictions to generate when looking for an answer.
+    no_answers : bool, default=True
+        Whether or not the underlying dataset contains examples with no answers.
+    null_score_diff_threshold : float, default=0.0
+        The threshold used to select the null answer: if the best answer has a score that is
+        less than the score of the null answer minus this threshold, the null answer is
+        selected for this example (note that the score of the null answer for an example
+        giving several features is the minimum of the scores for the null answer on
+        each feature: all features must be aligned on the fact
+        they `want` to predict a null answer). Only useful when `no_answers=True`.
+    output_dir : str, default='../detailed-results'
+        If provided, the dictionaries of predictions, n_best predictions
+        (with their scores and logits) and, if `no_answers=True`, the dictionary of the scores
+        differences between best and null answers, are saved in `output_dir`.
+    prefix : str, default=None
+        If provided, the dictionaries mentioned above are saved with `prefix`
+        added to their names.
 
     Returns
     -------
-        all_predictions : collections.OrderedDict
-            All predictions as OrderedDict.
+    all_predictions : collections.OrderedDict
+        All predictions as OrderedDict.
     """
-    assert (
-        len(predictions) == 2
-    ), "`predictions` should be a tuple with two elements (start_logits, end_logits)."
+    assert len(predictions) == 2, (
+        "`predictions` should be a tuple with two elements (start_logits, end_logits)."
+    )
     all_start_logits, all_end_logits = predictions
 
-    assert len(predictions[0]) == len(
-        features
-    ), f"Got {len(predictions[0])} predictions and {len(features)} features."
+    assert len(predictions[0]) == len(features), (
+        f"Got {len(predictions[0])} predictions and {len(features)} features."
+    )
 
     # Build a map example to its corresponding features.
     example_id_to_index = {k: i for i, k in enumerate(examples["id"])}
@@ -299,10 +298,7 @@ def postprocess_qa_predictions(
             # Update minimum null prediction.
             feature_null_score = start_logits[0] + end_logits[0]
             # pylint disable=unsubscriptable-object
-            if (
-                min_null_prediction is None
-                or min_null_prediction["score"] > feature_null_score
-            ):
+            if min_null_prediction is None or min_null_prediction["score"] > feature_null_score:
                 min_null_prediction = {
                     "offsets": (0, 0),
                     "score": feature_null_score,
@@ -311,9 +307,7 @@ def postprocess_qa_predictions(
                 }
 
             # Go through all possibilities for the `n_best_size` greater start and end logits.
-            start_indexes = np.argsort(start_logits)[
-                -1 : -n_best_size - 1 : -1
-            ].tolist()
+            start_indexes = np.argsort(start_logits)[-1 : -n_best_size - 1 : -1].tolist()
             end_indexes = np.argsort(end_logits)[-1 : -n_best_size - 1 : -1].tolist()
             for start_index in start_indexes:
                 for end_index in end_indexes:
@@ -329,10 +323,7 @@ def postprocess_qa_predictions(
                         continue
                     # Don't consider answers with a length that is either < 0
                     # or > max_answer_length.
-                    if (
-                        end_index < start_index
-                        or end_index - start_index + 1 > max_answer_length
-                    ):
+                    if end_index < start_index or end_index - start_index + 1 > max_answer_length:
                         continue
 
                     prelim_predictions.append(
@@ -352,9 +343,9 @@ def postprocess_qa_predictions(
             null_score = min_null_prediction["score"]
 
         # Only keep the best `n_best_size` predictions.
-        predictions = sorted(
-            prelim_predictions, key=lambda x: x["score"], reverse=True
-        )[:n_best_size]
+        predictions = sorted(prelim_predictions, key=lambda x: x["score"], reverse=True)[
+            :n_best_size
+        ]
 
         # Add back the minimum null prediction if it was removed because of its low score.
         if no_answers and not any(p["offsets"] == (0, 0) for p in predictions):
@@ -368,9 +359,7 @@ def postprocess_qa_predictions(
 
         # In the very rare edge case we have not a single non-null prediction,
         # we create a fake prediction to avoid failure.
-        if len(predictions) == 0 or (
-            len(predictions) == 1 and predictions[0]["text"] == ""
-        ):
+        if len(predictions) == 0 or (len(predictions) == 1 and predictions[0]["text"] == ""):
             predictions.insert(
                 0, {"text": "empty", "start_logit": 0.0, "end_logit": 0.0, "score": 0.0}
             )
@@ -409,13 +398,9 @@ def postprocess_qa_predictions(
 
             # Then we compare to the null prediction using the threshold.
             score_diff = (
-                null_score
-                - best_non_null_pred["start_logit"]
-                - best_non_null_pred["end_logit"]
+                null_score - best_non_null_pred["start_logit"] - best_non_null_pred["end_logit"]
             )
-            scores_diff_json[example["id"]] = float(
-                score_diff
-            )  # To be JSON-serializable.
+            scores_diff_json[example["id"]] = float(score_diff)  # To be JSON-serializable.
             if score_diff > null_score_diff_threshold:
                 all_predictions[example["id"]] = ""
             else:
@@ -424,11 +409,7 @@ def postprocess_qa_predictions(
         # Make `predictions` JSON-serializable by casting np.float back to float.
         all_nbest_json[example["id"]] = [
             {
-                k: (
-                    float(v)
-                    if isinstance(v, (np.float16, np.float32, np.float64))
-                    else v
-                )
+                k: (float(v) if isinstance(v, (np.float16, np.float32, np.float64)) else v)
                 for k, v in pred.items()
             }
             for pred in predictions
@@ -444,9 +425,7 @@ def postprocess_qa_predictions(
         )
         nbest_file = os.path.join(
             output_dir,
-            "nbest_predictions.json"
-            if prefix is None
-            else f"{prefix}_nbest_predictions.json",
+            "nbest_predictions.json" if prefix is None else f"{prefix}_nbest_predictions.json",
         )
         if no_answers:
             null_odds_file = os.path.join(
@@ -456,20 +435,14 @@ def postprocess_qa_predictions(
 
         logging.info(f"Saving predictions to {prediction_file}.")
         with open(prediction_file, "w") as writer:
-            writer.write(
-                json.dumps(all_predictions, indent=4, ensure_ascii=False) + "\n"
-            )
+            writer.write(json.dumps(all_predictions, indent=4, ensure_ascii=False) + "\n")
         logging.info(f"Saving nbest_preds to {nbest_file}.")
         with open(nbest_file, "w") as writer:
-            writer.write(
-                json.dumps(all_nbest_json, indent=4, ensure_ascii=False) + "\n"
-            )
+            writer.write(json.dumps(all_nbest_json, indent=4, ensure_ascii=False) + "\n")
         if no_answers:
             logging.info(f"Saving null_odds to {null_odds_file}.")
             with open(null_odds_file, "w") as writer:
-                writer.write(
-                    json.dumps(scores_diff_json, indent=4, ensure_ascii=False) + "\n"
-                )
+                writer.write(json.dumps(scores_diff_json, indent=4, ensure_ascii=False) + "\n")
 
     return all_predictions
 
@@ -485,45 +458,46 @@ def post_processing_function(
     output_dir: Optional[str] = "../detailed-results",
     prefix: Optional[str] = None,
 ):
-    """Post-processing: we match the start logits and end logits to answers
-        in the original context.
+    """Create a postprocessing function.
+
+    Post-processing: we match the start logits and end logits to answers in the original context.
 
     Parameters
     ----------
-        examples : dict
-            The non-preprocessed dataset.
-        features : dict
-            The processed dataset.
-        predictions : tuple[np.ndarray, np.ndarray]
-            The predictions of the model: two arrays containing the start logits
-            and the end logits respectively. Its first dimension must match the number of elements
-            of `features`.
-        max_answer_length : int, default=20
-            The maximum length of an answer that can be generated. This is needed because the
-            start and end predictions are not conditioned on one another.
-        n_best_size : int, default=20
-            The total number of n-best predictions to generate when looking for an answer.
-        no_answers : bool, default=True
-            Whether or not the underlying dataset contains examples with no answers.
-        null_score_diff_threshold : float, default=0.0
-            The threshold used to select the null answer: if the best answer has a score that is
-            less than the score of the null answer minus this threshold, the null answer is
-            selected for this example (note that the score of the null answer for an example
-            giving several features is the minimum of the scores for the null answer on
-            each feature: all features must be aligned on the fact
-            they `want` to predict a null answer). Only useful when `no_answers=True`.
-        output_dir : str, default='../detailed-results'
-            If provided, the dictionaries of predictions, n_best predictions
-            (with their scores and logits) and, if `no_answers=True`, the dictionary of the scores
-            differences between best and null answers, are saved in `output_dir`.
-        prefix : str, default=None
-            If provided, the dictionaries mentioned above are saved with `prefix`
-            added to their names.
+    examples : dict
+        The non-preprocessed dataset.
+    features : dict
+        The processed dataset.
+    predictions : tuple[np.ndarray, np.ndarray]
+        The predictions of the model: two arrays containing the start logits
+        and the end logits respectively. Its first dimension must match the number of elements
+        of `features`.
+    max_answer_length : int, default=20
+        The maximum length of an answer that can be generated. This is needed because the
+        start and end predictions are not conditioned on one another.
+    n_best_size : int, default=20
+        The total number of n-best predictions to generate when looking for an answer.
+    no_answers : bool, default=True
+        Whether or not the underlying dataset contains examples with no answers.
+    null_score_diff_threshold : float, default=0.0
+        The threshold used to select the null answer: if the best answer has a score that is
+        less than the score of the null answer minus this threshold, the null answer is
+        selected for this example (note that the score of the null answer for an example
+        giving several features is the minimum of the scores for the null answer on
+        each feature: all features must be aligned on the fact
+        they `want` to predict a null answer). Only useful when `no_answers=True`.
+    output_dir : str, default='../detailed-results'
+        If provided, the dictionaries of predictions, n_best predictions
+        (with their scores and logits) and, if `no_answers=True`, the dictionary of the scores
+        differences between best and null answers, are saved in `output_dir`.
+    prefix : str, default=None
+        If provided, the dictionaries mentioned above are saved with `prefix`
+        added to their names.
 
     Returns
     -------
-         : EvalPrediction
-            Predictions.
+    predictions : EvalPrediction
+        Predictions.
     """
 
     predictions = postprocess_qa_predictions(
@@ -544,9 +518,7 @@ def post_processing_function(
             for k, v in predictions.items()
         ]
     else:
-        formatted_predictions = [
-            {"id": k, "prediction_text": v} for k, v in predictions.items()
-        ]
+        formatted_predictions = [{"id": k, "prediction_text": v} for k, v in predictions.items()]
 
     references = [{"id": ex["id"], "answers": ex["answers"]} for ex in examples]
     return EvalPrediction(predictions=formatted_predictions, label_ids=references)

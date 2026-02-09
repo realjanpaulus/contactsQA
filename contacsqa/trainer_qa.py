@@ -4,9 +4,6 @@
 # https://github.com/huggingface/transformers/blob/master/examples/pytorch/question-answering/trainer_qa.py
 
 
-import collections
-import dataclasses
-import json
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Union
 
@@ -49,6 +46,7 @@ class QuestionAnsweringTrainer(Trainer):
         ignore_keys=None,
         metric_key_prefix: str = "eval",
     ):
+        """Evaluate the model on the eval dataset."""
         eval_dataset = self.eval_dataset if eval_dataset is None else eval_dataset
         eval_dataloader = self.get_eval_dataloader(eval_dataset)
         eval_examples = self.eval_examples if eval_examples is None else eval_examples
@@ -57,9 +55,7 @@ class QuestionAnsweringTrainer(Trainer):
         compute_metrics = self.compute_metrics
         self.compute_metrics = None
         eval_loop = (
-            self.prediction_loop
-            if self.args.use_legacy_prediction_loop
-            else self.evaluation_loop
+            self.prediction_loop if self.args.use_legacy_prediction_loop else self.evaluation_loop
         )
         try:
             output = eval_loop(
@@ -108,15 +104,14 @@ class QuestionAnsweringTrainer(Trainer):
         ignore_keys=None,
         metric_key_prefix: str = "test",
     ):
+        """Predict the answers on the test dataset."""
         predict_dataloader = self.get_test_dataloader(predict_dataset)
 
         # Temporarily disable metric computation, we will do it in the loop here.
         compute_metrics = self.compute_metrics
         self.compute_metrics = None
         eval_loop = (
-            self.prediction_loop
-            if self.args.use_legacy_prediction_loop
-            else self.evaluation_loop
+            self.prediction_loop if self.args.use_legacy_prediction_loop else self.evaluation_loop
         )
         try:
             output = eval_loop(

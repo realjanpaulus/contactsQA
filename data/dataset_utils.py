@@ -8,10 +8,9 @@ from pathlib import Path
 
 import pandas as pd
 import plainhtml
+import text_preprocessing
 from sklearn.model_selection import ShuffleSplit
 from tqdm import tqdm
-
-import text_preprocessing
 
 # ======================== #
 # general helper functions #
@@ -19,7 +18,7 @@ import text_preprocessing
 
 
 def find_fixed_input(fixed_input: str, text: str) -> tuple[bool, str, str]:
-    """Trying to find fixed input in a string by applying different methods.
+    """Find fixed input in a string by applying different methods.
 
     Examples
     --------
@@ -100,8 +99,9 @@ def get_answer_positions(answer: str, text: str) -> tuple[int, int]:
 
 
 def get_original_entity(fixed_input: str, tokens: list[str]) -> str:
-    """Get the original spelling/notation of the entity (represented with a list of tokens) within
-        the original text (= 'fixed_input').
+    """Get an original entity.
+
+    Get the original spelling/notation of the entity (represented with a list of tokens) within the original text (= 'fixed_input').
 
     Examples
     --------
@@ -144,9 +144,7 @@ def get_original_entity(fixed_input: str, tokens: list[str]) -> str:
         for ei in end_indices:
             if si < ei:
                 possible_combinations.append((si, ei))
-    possible_combinations_strings = [
-        fixed_input[t[0] : t[1]] for t in possible_combinations
-    ]
+    possible_combinations_strings = [fixed_input[t[0] : t[1]] for t in possible_combinations]
 
     # Step 2: Check if all tokens are inside the substrings
     lengths = []
@@ -169,8 +167,10 @@ def get_original_entity(fixed_input: str, tokens: list[str]) -> str:
 
 
 def group_tags(tags: list[dict[str, str]]) -> list[list[dict]]:
-    """Group a list of dicts with the keys 'tag' and 'token' by the same following tags,
-        keeping the order.
+    """Group tags.
+
+    Group a list of dicts with the keys 'tag' and 'token' by the same following tags, keeping the
+    order.
 
     Notes
     -----
@@ -206,9 +206,7 @@ def group_tags(tags: list[dict[str, str]]) -> list[list[dict]]:
     """
 
     entities_order = [dic["tag"] for dic in tags]
-    entities_order = [
-        "phone" if entity == "phoneFax" else entity for entity in entities_order
-    ]
+    entities_order = ["phone" if entity == "phoneFax" else entity for entity in entities_order]
     tag_groups = [list(k) for a, k in itertools.groupby(entities_order)]
 
     # map grouped tags to original tag/token dict format
@@ -236,8 +234,7 @@ def split_save_jsonl(
     test_share: float = 0.5,
     train_size: float = 0.8,
 ) -> tuple[list, list, list]:
-    """Split testcases to train, validation and test sets and write them to disk
-        in the JSONL format.
+    """Split testcases to train, val and test sets and write them to disk in the JSONL format.
 
     Parameters
     ----------
@@ -285,7 +282,6 @@ def split_save_jsonl(
     dataset_file_name = dataset_name
 
     for n in range(n_splits):
-
         # different name for cross validation splits
         if n_splits > 1:
             dataset_dir_name = f"{dataset_name}-cv"
@@ -301,7 +297,7 @@ def split_save_jsonl(
 
         logging.info(
             f"""
-            Counts of split {n+1}
+            Counts of split {n + 1}
             -------------------
             Count of train ids / instances: {len(train_inds)} / {len(train)}
             Count of val ids / instances: {len(val_inds)} / {len(val)}
@@ -314,9 +310,7 @@ def split_save_jsonl(
         if synthetic_data_path:
             if synthetic_all_splits:
                 if synthetic_external_sleeves_path:
-                    logging.WARNING(
-                        "Using external sleeves for all splits is not supported!"
-                    )
+                    logging.WARNING("Using external sleeves for all splits is not supported!")
                 (
                     synthetic_train,
                     synthetic_val,
@@ -327,9 +321,7 @@ def split_save_jsonl(
 
                 extended_train = train.copy()
                 extended_train.extend(synthetic_train)
-                extended_train_inds = set(
-                    [element[id_name] for element in extended_train]
-                )
+                extended_train_inds = set([element[id_name] for element in extended_train])
                 logging.info(f"Adding synthetic data from '{synthetic_data_path}'.")
                 logging.info(
                     f"Count of new synthetic train ids / instances: {len(extended_train_inds)} /"
@@ -347,9 +339,7 @@ def split_save_jsonl(
 
                 extended_test = test.copy()
                 extended_test.extend(synthetic_test)
-                extended_test_inds = set(
-                    [element[id_name] for element in extended_test]
-                )
+                extended_test_inds = set([element[id_name] for element in extended_test])
                 logging.info(f"Adding synthetic data from '{synthetic_data_path}'.")
                 logging.info(
                     f"Count of new synthetic test ids / instances: {len(extended_test_inds)} /"
@@ -390,9 +380,7 @@ def split_save_jsonl(
                 )
                 extended_train = train.copy()
                 extended_train.extend(synthetic_train)
-                extended_train_inds = set(
-                    [element[id_name] for element in extended_train]
-                )
+                extended_train_inds = set([element[id_name] for element in extended_train])
                 logging.info(f"Adding synthetic data from '{synthetic_data_path}'.")
                 logging.info(
                     f"Count of new synthetic train ids / instances (including the original train):"
@@ -411,23 +399,17 @@ def split_save_jsonl(
                     f.write(json.dumps(element, ensure_ascii=False))
                     f.write("\n")
 
-        with open(
-            f"{output_dir}/{dataset_dir_name}/{dataset_file_name}-train.jsonl", "w"
-        ) as f:
+        with open(f"{output_dir}/{dataset_dir_name}/{dataset_file_name}-train.jsonl", "w") as f:
             for element in train:
                 f.write(json.dumps(element, ensure_ascii=False))
                 f.write("\n")
 
-        with open(
-            f"{output_dir}/{dataset_dir_name}/{dataset_file_name}-val.jsonl", "w"
-        ) as f:
+        with open(f"{output_dir}/{dataset_dir_name}/{dataset_file_name}-val.jsonl", "w") as f:
             for element in val:
                 f.write(json.dumps(element, ensure_ascii=False))
                 f.write("\n")
 
-        with open(
-            f"{output_dir}/{dataset_dir_name}/{dataset_file_name}-test.jsonl", "w"
-        ) as f:
+        with open(f"{output_dir}/{dataset_dir_name}/{dataset_file_name}-test.jsonl", "w") as f:
             for element in test:
                 f.write(json.dumps(element, ensure_ascii=False))
                 f.write("\n")
@@ -436,12 +418,12 @@ def split_save_jsonl(
     return train, val, test
 
 
-def save_mlm_jsonl(
-    testcases: list[dict], output_dir: str, id_name: str = "orig_id"
-) -> list[dict]:
-    """Extract unique instances from a testcase list. Everything but the ID (given by 'orig_id')
-        and the 'context' will dropped. Testcases will be written to the disk as JSON, JSONL or
-        NDJSON file.
+def save_mlm_jsonl(testcases: list[dict], output_dir: str, id_name: str = "orig_id") -> list[dict]:
+    """Save to MLM jsonl.
+
+    Extract unique instances from a testcase list. Everything but the ID (given by 'orig_id') and
+    the 'context' will dropped. Testcases will be written to the disk as JSON, JSONL or NDJSON
+    file.
 
     Parameters
     ----------
@@ -480,9 +462,11 @@ def shuffle_split(
     test_share: float = 0.5,
     train_size: float = 0.8,
 ) -> dict[int, dict]:
-    """Split testcases into train, val and test sets. Val and test set sizes will calculated
-        as follows: (1 - 'train_size')/2. No testcase will be split across the sets.
-        All testcases will be shuffled. Cross validation can be created by 'n_splits' > 1.
+    """Create a shuffle split.
+
+    Split testcases into train, val and test sets. Val and test set sizes will calculated as
+    follows: (1 - 'train_size')/2. No testcase will be split across the sets. All testcases will
+    be shuffled. Cross validation can be created by 'n_splits' > 1.
 
     Parameters
     ----------
@@ -512,14 +496,10 @@ def shuffle_split(
 
     folds = {}
     for idx, (train_indices, val_test_indices) in enumerate(
-        ShuffleSplit(n_splits=n_splits, train_size=train_size, random_state=seed).split(
-            unique_df
-        )
+        ShuffleSplit(n_splits=n_splits, train_size=train_size, random_state=seed).split(unique_df)
     ):
         train_ids = unique_df[unique_df.index.isin(train_indices)].orig_id.tolist()
-        val_test_ids = unique_df[
-            unique_df.index.isin(val_test_indices)
-        ].orig_id.tolist()
+        val_test_ids = unique_df[unique_df.index.isin(val_test_indices)].orig_id.tolist()
 
         val_share = 1 - test_share
 
@@ -538,7 +518,7 @@ def shuffle_split(
 
 
 def combine_splits(path: str) -> dict:
-    """Combine dataset splits to one dict of a list of testcases, identified by the id
+    """Combine dataset splits to one dict of a list of testcases, identified by ID.
 
     Parameters
     ----------
@@ -561,7 +541,7 @@ def combine_splits(path: str) -> dict:
 
 
 def df_to_dictlist(df: pd.DataFrame) -> dict:
-    """Convert DataFrame to a dict of a list of testcases, identified by the id
+    """Convert DataFrame to a dict of a list of testcases, identified by ID.
 
     Parameters
     ----------
@@ -599,9 +579,7 @@ def get_sleeves(df: pd.DataFrame) -> list:
     """
     sleeves = []
     for _, row in df.drop_duplicates(subset="orig_id").iterrows():
-        sleeves.append(
-            row["context"].replace(row["fixed"], "EMPTY-PLACEHOLDER-FOR-FIXED-TEXT")
-        )
+        sleeves.append(row["context"].replace(row["fixed"], "EMPTY-PLACEHOLDER-FOR-FIXED-TEXT"))
     return sleeves
 
 
@@ -710,9 +688,7 @@ def encase_synth_with_sleeve(synth_base: list[dict], sleeves: list) -> list:
             row["context"] = new_context
             row["answers"] = {
                 "text": row["answers"]["text"],
-                "answer_start": [
-                    i + placeholder_index for i in row["answers"]["answer_start"]
-                ],
+                "answer_start": [i + placeholder_index for i in row["answers"]["answer_start"]],
             }
             new_instances.append(row)
 
@@ -732,8 +708,11 @@ def get_entities_and_text(
     lowercase: bool = True,
     random_removal: bool = False,
 ) -> tuple[dict, str]:
-    """Extracts questions and answers in form of entities from a testcase. Depending on
-        'dataset_name', a different method will be applied.
+    """Extract questions and answers in form of entities from a testcase.
+
+    Note
+    ----
+    Depending on 'dataset_name', a different method will be applied.
 
     Examples
     --------
@@ -808,7 +787,6 @@ def get_entities_and_text(
                 if entity_content != "word":
                     if entity_start <= fixed_input_end:
                         if random.random() > probability:
-
                             # remove last empty string
                             if entity_content[-1] == " ":
                                 entity_content = entity_content[:-1]
@@ -819,10 +797,7 @@ def get_entities_and_text(
                             }
                         else:
                             # remove part from text
-                            text = (
-                                text[:entity_start]
-                                + text[entity_start + len(entity_content) :]
-                            )
+                            text = text[:entity_start] + text[entity_start + len(entity_content) :]
                             entities[entity_type] = {
                                 "text": ["EMPTY"],
                                 "answer_start": [-1],
@@ -845,13 +820,10 @@ def get_entities_and_text(
                 tokens = [element["token"] for element in group]
             entity_type = group[0]["tag"]
             entity_content = get_original_entity(fixed_input, tokens)
-            entity_content = text_preprocessing.preprocessing(
-                entity_content, lowercase=lowercase
-            )
+            entity_content = text_preprocessing.preprocessing(entity_content, lowercase=lowercase)
 
             if entity_type != "word":
                 if random.random() > probability:
-
                     # remove last empty string
                     if entity_content[-1] == " ":
                         entity_content = entity_content[:-1]
@@ -876,11 +848,10 @@ def testcases_to_squad_format(
     lowercase: bool = True,
     random_removal: bool = False,
 ) -> list[dict]:
-    """Converts testcases to the SQuAD format. Offers the possibility to remove instances.
+    """Convert testcases to the SQuAD format. Offers the possibility to remove instances.
 
     Notes
     -----
-
     The SQuAD Format looks like this:
 
     {
@@ -940,18 +911,14 @@ def testcases_to_squad_format(
         # default
         sources = ["SCAN"]
 
-    filtered_testcases = [
-        testcase for testcase in testcases if testcase["source"] in sources
-    ]
+    filtered_testcases = [testcase for testcase in testcases if testcase["source"] in sources]
 
     logging.info(f"Length '{dataset_name}' testcases: {len(filtered_testcases)}.")
 
     if allow_empty_answers:
         dataset_name = f"{dataset_name}-na"
 
-    for testcase in tqdm(
-        filtered_testcases, desc="Converting testcases to SQuAD format"
-    ):
+    for testcase in tqdm(filtered_testcases, desc="Converting testcases to SQuAD format"):
         counter = 0
         entity_id = testcase["id"]
 
