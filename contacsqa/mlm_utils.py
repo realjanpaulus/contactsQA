@@ -8,8 +8,9 @@ from transformers.tokenization_utils_base import PreTrainedTokenizerBase
 
 @dataclass
 class DataCollatorForEntityLanguageModeling(DataCollatorForLanguageModeling):
-    """Implements Entity masking so that only entites within the 'entities.txt' file will
-    be masked.
+    """Entity Masking Data Collator class.
+
+    Implements Entity masking so that only entites within the 'entities.txt' file will be masked.
     """
 
     tokenizer: PreTrainedTokenizerBase
@@ -22,6 +23,7 @@ class DataCollatorForEntityLanguageModeling(DataCollatorForLanguageModeling):
     entities_file_path: str = "entities.txt"
 
     def __post_init__(self):
+        """Inherit from the post init function."""
         super().__post_init__()
 
     def exclude_non_entities(self, inputs, entities_tokens_ids, special_tokens_mask):
@@ -57,27 +59,28 @@ class DataCollatorForEntityLanguageModeling(DataCollatorForLanguageModeling):
     def torch_mask_tokens(
         self, inputs: Any, special_tokens_mask: Optional[Any] = None
     ) -> Tuple[Any, Any]:
-        """
-        Prepare masked tokens inputs/labels for masked language modeling: 80% MASK, 10% random,
-        10% original.
+        """Mask tokens.
+
+        Prepare masked tokens inputs/labels for masked language modeling:
+        - 80% MASK
+        - 10% random
+        - 10% original.
         """
 
         labels = inputs.clone()
-        # We sample a few tokens in each sequence for MLM training
+        # we sample a few tokens in each sequence for MLM training
         # (with probability `self.mlm_probability`)
         probability_matrix = torch.full(labels.shape, self.mlm_probability)
         if special_tokens_mask is None:
             special_tokens_mask = [
-                self.tokenizer.get_special_tokens_mask(
-                    val, already_has_special_tokens=True
-                )
+                self.tokenizer.get_special_tokens_mask(val, already_has_special_tokens=True)
                 for val in labels.tolist()
             ]
             special_tokens_mask = torch.tensor(special_tokens_mask, dtype=torch.bool)
         else:
             special_tokens_mask = special_tokens_mask.bool()
 
-        # Exclude non entity tokens from Token Masking
+        # exclude non entity tokens from Token Masking
         with open(self.entities_file_path, "r") as f:
             entities = f.read().split("\n")
 
@@ -101,9 +104,7 @@ class DataCollatorForEntityLanguageModeling(DataCollatorForLanguageModeling):
             torch.bernoulli(torch.full(labels.shape, self.mask_probability)).bool()
             & masked_indices
         )
-        inputs[indices_replaced] = self.tokenizer.convert_tokens_to_ids(
-            self.tokenizer.mask_token
-        )
+        inputs[indices_replaced] = self.tokenizer.convert_tokens_to_ids(self.tokenizer.mask_token)
 
         # 10% of the time, we replace masked input tokens with random word
         indices_random = (
@@ -111,9 +112,7 @@ class DataCollatorForEntityLanguageModeling(DataCollatorForLanguageModeling):
             & masked_indices
             & ~indices_replaced
         )
-        random_words = torch.randint(
-            len(self.tokenizer), labels.shape, dtype=torch.long
-        )
+        random_words = torch.randint(len(self.tokenizer), labels.shape, dtype=torch.long)
         inputs[indices_random] = random_words[indices_random]
 
         # The rest of the time (10% of the time) we keep the masked input tokens unchanged

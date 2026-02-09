@@ -76,6 +76,7 @@ def parse_arguments():
 
 
 def main(args):
+    """Run the main function."""
 
     EXCEPTION_IDS_PATH = args.exception_ids_path
     FILE_EXTENSION = args.fileextension

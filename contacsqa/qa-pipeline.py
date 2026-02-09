@@ -10,7 +10,10 @@ from pathlib import Path
 import datasets
 import numpy as np
 import transformers
+import utils
+import yagmail
 from datasets import load_dataset
+from trainer_qa import QuestionAnsweringTrainer
 from transformers import (
     AutoConfig,
     AutoModelForQuestionAnswering,
@@ -20,9 +23,6 @@ from transformers import (
     default_data_collator,
 )
 from transformers.trainer_utils import get_last_checkpoint
-
-import utils
-from trainer_qa import QuestionAnsweringTrainer
 
 
 def parse_arguments():
@@ -253,6 +253,7 @@ def parse_arguments():
 
 
 def main(args):
+    """Run the main function."""
 
     # ========================== #
     # Hyperparameter / Constants #
@@ -332,13 +333,9 @@ def main(args):
         EXPANDED_MODEL_OUTPUT_PATH = (
             f"models/{DATASET_DIR_NAME}-{LIMIT_QUESTIONS}/{CHECKPOINT_DIR}"
         )
-        RESULT_OUTPUT_DIR = (
-            f"{RESULT_PATH}/{DATASET_DIR_NAME}-{LIMIT_QUESTIONS}/{CHECKPOINT_DIR}"
-        )
+        RESULT_OUTPUT_DIR = f"{RESULT_PATH}/{DATASET_DIR_NAME}-{LIMIT_QUESTIONS}/{CHECKPOINT_DIR}"
         Path("models").mkdir(parents=True, exist_ok=True)
-        Path(f"models/{DATASET_DIR_NAME}-{LIMIT_QUESTIONS}").mkdir(
-            parents=True, exist_ok=True
-        )
+        Path(f"models/{DATASET_DIR_NAME}-{LIMIT_QUESTIONS}").mkdir(parents=True, exist_ok=True)
         Path(EXPANDED_MODEL_OUTPUT_PATH).mkdir(parents=True, exist_ok=True)
         Path(RESULT_PATH).mkdir(parents=True, exist_ok=True)
         Path(RESULT_OUTPUT_DIR).mkdir(parents=True, exist_ok=True)
@@ -471,9 +468,7 @@ def main(args):
             # prevent N_JOBs to be bigger than MAX_EXAMPLES
             if MAX_EXAMPLES < N_JOBS:
                 N_JOBS = MAX_EXAMPLES
-                logging.info(
-                    f"`N_JOBS` is set to '{N_JOBS}' to prevent an `IndexError`."
-                )
+                logging.info(f"`N_JOBS` is set to '{N_JOBS}' to prevent an `IndexError`.")
 
         raw_datasets = raw_datasets.filter(
             lambda _, i: i < MAX_EXAMPLES,
@@ -518,9 +513,9 @@ def main(args):
     dataset_sizes_info = f"""
     Datasets sizes
     --------------
-    Train:\t{len(raw_datasets['train'])}
-    Val:\t{len(raw_datasets['validation'])}
-    Test:\t{len(raw_datasets['test'])}\n\n
+    Train:\t{len(raw_datasets["train"])}
+    Val:\t{len(raw_datasets["validation"])}
+    Test:\t{len(raw_datasets["test"])}\n\n
     """
     logging.info(dataset_sizes_info)
 
@@ -610,10 +605,7 @@ def main(args):
     last_train_checkpoint = None
     if os.path.isdir(EXPANDED_MODEL_OUTPUT_PATH) and not OVERWRITE_OUTPUT_DIR:
         last_train_checkpoint = get_last_checkpoint(EXPANDED_MODEL_OUTPUT_PATH)
-        if (
-            last_train_checkpoint is None
-            and len(os.listdir(EXPANDED_MODEL_OUTPUT_PATH)) > 0
-        ):
+        if last_train_checkpoint is None and len(os.listdir(EXPANDED_MODEL_OUTPUT_PATH)) > 0:
             raise ValueError(
                 f"Output directory ({EXPANDED_MODEL_OUTPUT_PATH}) already exists and is not empty."
                 " Use --overwrite_output_dir to overcome."
@@ -630,7 +622,7 @@ def main(args):
     elif last_train_checkpoint is not None:
         train_checkpoint = last_train_checkpoint
 
-    ### training ###
+    # train
     if not SKIP_TRAINING:
         train_result = trainer.train(resume_from_checkpoint=train_checkpoint)
         trainer.save_model()
@@ -664,35 +656,25 @@ def main(args):
     logging.info("End predicting.")
 
     PROGRAM_DURATION = float(time.time() - PROGRAM_START_TIME)
-    logging.info(f"Total duration: {int(PROGRAM_DURATION)/60} minute(s).")
+    logging.info(f"Total duration: {int(PROGRAM_DURATION) / 60} minute(s).")
 
-    ### sending reminder mail ###
+    # send remainder mail
     if args.send_mail:
-        import yagmail
-
-        splitted_val_metrics = "\n".join(
-            [f"{k}: {v}" for k, v in validation_metrics.items()]
-        )
-        splitted_test_metrics = "\n".join(
-            [f"{k}: {v}" for k, v in test_metrics.items()]
-        )
+        splitted_val_metrics = "\n".join([f"{k}: {v}" for k, v in validation_metrics.items()])
+        splitted_test_metrics = "\n".join([f"{k}: {v}" for k, v in test_metrics.items()])
 
         with open(f"{DATASET_PATH}/mail.json", "r") as f:
             if LIMIT_QUESTIONS:
                 if LIMIT_QUESTIONS == "email":
                     LIMIT_QUESTIONS = "mail"
-                subject_name = (
-                    f"Done: {DATASET_FILE_NAME}({LIMIT_QUESTIONS})-{CHECKPOINT}"
-                )
+                subject_name = f"Done: {DATASET_FILE_NAME}({LIMIT_QUESTIONS})-{CHECKPOINT}"
                 f" ({datetime.now():%d.%m.%y}_{datetime.now():%H:%M})"
             else:
                 subject_name = f"Done: {DATASET_FILE_NAME}-{CHECKPOINT}"
                 f" ({datetime.now():%d.%m.%y}_{datetime.now():%H:%M})"
             mail = json.load(f)
             yag = yagmail.SMTP(mail["email"], mail["password"])
-            contents = (
-                f"Training done (duration: {int(PROGRAM_DURATION)/60} minute(s)).\n\n"
-            )
+            contents = f"Training done (duration: {int(PROGRAM_DURATION) / 60} minute(s)).\n\n"
             contents += f"{DATASET_FILE_NAME}-{CHECKPOINT}\n\n"
             contents += str(args.send_extra_message)
             contents += "\n\n"
@@ -718,10 +700,6 @@ if __name__ == "__main__":
     try:
         main(args)
     except Exception as error:
-        from datetime import datetime
-
-        import yagmail
-
         print("Error: " + str(error))
         formatted_traceback = traceback.format_exc()
         print(formatted_traceback)

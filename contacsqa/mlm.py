@@ -16,7 +16,9 @@ from typing import Optional
 
 import datasets
 import transformers
+import yagmail
 from datasets import load_dataset
+from mlm_utils import DataCollatorForEntityLanguageModeling
 from transformers import (
     CONFIG_MAPPING,
     MODEL_FOR_MASKED_LM_MAPPING,
@@ -32,8 +34,6 @@ from transformers import (
 from transformers.trainer_utils import get_last_checkpoint
 from transformers.utils.versions import require_version
 
-from mlm_utils import DataCollatorForEntityLanguageModeling
-
 require_version(
     "datasets>=1.8.0",
     "To fix: pip install -r examples/pytorch/language-modeling/requirements.txt",
@@ -46,9 +46,10 @@ MODEL_TYPES = tuple(conf.model_type for conf in MODEL_CONFIG_CLASSES)
 
 @dataclass
 class ModelArguments:
-    """
-    Arguments pertaining to which model/config/tokenizer we are going to fine-tune,
-    or train from scratch.
+    """Model Arguments class.
+
+    Arguments pertaining to which model/config/tokenizer we are going to fine-tune, or train from
+    scratch.
     """
 
     cache_dir: Optional[str] = field(
@@ -68,9 +69,7 @@ class ModelArguments:
     )
     config_name: Optional[str] = field(
         default=None,
-        metadata={
-            "help": "Pretrained config name or path if not the same as model_name"
-        },
+        metadata={"help": "Pretrained config name or path if not the same as model_name"},
     )
     model_name_or_path: Optional[str] = field(
         default=None,
@@ -95,9 +94,7 @@ class ModelArguments:
     )
     tokenizer_name: Optional[str] = field(
         default=None,
-        metadata={
-            "help": "Pretrained tokenizer name or path if not the same as model_name"
-        },
+        metadata={"help": "Pretrained tokenizer name or path if not the same as model_name"},
     )
     use_auth_token: bool = field(
         default=False,
@@ -115,6 +112,7 @@ class ModelArguments:
     )
 
     def __post_init__(self):
+        """Override the post init function to check for config overrides."""
         if self.config_overrides is not None and (
             self.config_name is not None or self.model_name_or_path is not None
         ):
@@ -126,7 +124,8 @@ class ModelArguments:
 
 @dataclass
 class DataTrainingArguments:
-    """
+    """Data Training arguments.
+
     Arguments pertaining to what data we are going to input our model for training and eval.
     """
 
@@ -153,9 +152,7 @@ class DataTrainingArguments:
     )
     send_extra_message: str = field(
         default="",
-        metadata={
-            "help": "Sends an additional custom message within the mail (default: None)."
-        },
+        metadata={"help": "Sends an additional custom message within the mail (default: None)."},
     )
     send_mail: bool = field(
         default=False,
@@ -251,14 +248,9 @@ class DataTrainingArguments:
     )
 
     def __post_init__(self):
-        if (
-            self.dataset_name is None
-            and self.train_file is None
-            and self.validation_file is None
-        ):
-            raise ValueError(
-                "Need either a dataset name or a training/validation file."
-            )
+        """Override the post init function to check for the dataset."""
+        if self.dataset_name is None and self.train_file is None and self.validation_file is None:
+            raise ValueError("Need either a dataset name or a training/validation file.")
         else:
             if self.train_file is not None:
                 extension = self.train_file.split(".")[-1]
@@ -279,6 +271,7 @@ class DataTrainingArguments:
 
 
 def main(parser):
+    """Run the main function."""
     # See all possible arguments in src/transformers/training_args.py
     # or by passing the --help flag to this script.
     # We now keep distinct sets of args, for a cleaner separation of concerns.
@@ -337,9 +330,7 @@ def main(parser):
                 f"Output directory ({training_args.output_dir}) already exists and is not empty. "
                 "Use --overwrite_output_dir to overcome."
             )
-        elif (
-            last_checkpoint is not None and training_args.resume_from_checkpoint is None
-        ):
+        elif last_checkpoint is not None and training_args.resume_from_checkpoint is None:
             logger.info(
                 f"Checkpoint detected, resuming training at {last_checkpoint}. To avoid this "
                 "behavior, change the `--output_dir` or add `--overwrite_output_dir` "
@@ -411,9 +402,7 @@ def main(parser):
     if model_args.config_name:
         config = AutoConfig.from_pretrained(model_args.config_name, **config_kwargs)
     elif model_args.model_name_or_path:
-        config = AutoConfig.from_pretrained(
-            model_args.model_name_or_path, **config_kwargs
-        )
+        config = AutoConfig.from_pretrained(model_args.model_name_or_path, **config_kwargs)
     else:
         config = CONFIG_MAPPING[model_args.model_type]()
         logger.warning("You are instantiating a new config instance from scratch.")
@@ -428,9 +417,7 @@ def main(parser):
         "use_auth_token": True if model_args.use_auth_token else None,
     }
     if model_args.tokenizer_name:
-        tokenizer = AutoTokenizer.from_pretrained(
-            model_args.tokenizer_name, **tokenizer_kwargs
-        )
+        tokenizer = AutoTokenizer.from_pretrained(model_args.tokenizer_name, **tokenizer_kwargs)
     elif model_args.model_name_or_path:
         tokenizer = AutoTokenizer.from_pretrained(
             model_args.model_name_or_path, **tokenizer_kwargs
@@ -490,9 +477,7 @@ def main(parser):
         def tokenize_function(examples):
             # Remove empty lines
             examples[text_column_name] = [
-                line
-                for line in examples[text_column_name]
-                if len(line) > 0 and not line.isspace()
+                line for line in examples[text_column_name] if len(line) > 0 and not line.isspace()
             ]
             return tokenizer(
                 examples[text_column_name],
@@ -519,9 +504,7 @@ def main(parser):
         # DataCollatorForLanguageModeling (see below) is more efficient when it receives the
         # `special_tokens_mask`.
         def tokenize_function(examples):
-            return tokenizer(
-                examples[text_column_name], return_special_tokens_mask=True
-            )
+            return tokenizer(examples[text_column_name], return_special_tokens_mask=True)
 
         with training_args.main_process_first(desc="dataset map tokenization"):
             tokenized_datasets = raw_datasets.map(
@@ -545,10 +528,7 @@ def main(parser):
                 total_length = (total_length // max_seq_length) * max_seq_length
             # Split by chunks of max_len.
             result = {
-                k: [
-                    t[i : i + max_seq_length]
-                    for i in range(0, total_length, max_seq_length)
-                ]
+                k: [t[i : i + max_seq_length] for i in range(0, total_length, max_seq_length)]
                 for k, t in concatenated_examples.items()
             }
             return result
@@ -587,9 +567,7 @@ def main(parser):
     # Data collator
     # This one will take care of randomly masking the tokens.
     pad_to_multiple_of_8 = (
-        data_args.line_by_line
-        and training_args.fp16
-        and not data_args.pad_to_max_length
+        data_args.line_by_line and training_args.fp16 and not data_args.pad_to_max_length
     )
 
     if data_args.use_entities_for_masking:
@@ -671,9 +649,7 @@ def main(parser):
         kwargs["dataset_tags"] = data_args.dataset_name
         if data_args.dataset_config_name is not None:
             kwargs["dataset_args"] = data_args.dataset_config_name
-            kwargs[
-                "dataset"
-            ] = f"{data_args.dataset_name} {data_args.dataset_config_name}"
+            kwargs["dataset"] = f"{data_args.dataset_name} {data_args.dataset_config_name}"
         else:
             kwargs["dataset"] = data_args.dataset_name
 
@@ -682,10 +658,8 @@ def main(parser):
     else:
         trainer.create_model_card(**kwargs)
 
-    ### sending reminder mail ###
+    # send reminder mail
     if data_args.send_mail:
-        import yagmail
-
         splitted_val_metrics = "\n".join([f"{k}: {v}" for k, v in metrics.items()])
 
         with open(f"{data_args.dataset_path}/mail.json", "r") as f:
@@ -707,18 +681,12 @@ def main(parser):
 
 
 if __name__ == "__main__":
-    parser = HfArgumentParser(
-        (ModelArguments, DataTrainingArguments, TrainingArguments)
-    )
+    parser = HfArgumentParser((ModelArguments, DataTrainingArguments, TrainingArguments))
     model_args, data_args, training_args = parser.parse_args_into_dataclasses()
 
     try:
         main(parser)
     except Exception as error:
-        from datetime import datetime
-
-        import yagmail
-
         print("Error: " + str(error))
         formatted_traceback = traceback.format_exc()
         print(formatted_traceback)

@@ -28,6 +28,7 @@ def parse_arguments():
 
 
 def main(args):
+    """Run the main function."""
 
     # Logger
     Path("logs").mkdir(parents=True, exist_ok=True)
@@ -89,19 +90,14 @@ def main(args):
     # remove duplicates
     knowledge_sentences.sort()
     unique_knowledge_sentences = list(
-        knowledge_sentences
-        for knowledge_sentences, _ in itertools.groupby(knowledge_sentences)
+        knowledge_sentences for knowledge_sentences, _ in itertools.groupby(knowledge_sentences)
     )
-    logging.info(f"Number of sentences: {len(unique_knowledge_sentences)*2}")
+    logging.info(f"Number of sentences: {len(unique_knowledge_sentences) * 2}")
 
     random.shuffle(unique_knowledge_sentences)
 
-    train = unique_knowledge_sentences[
-        : int(len(unique_knowledge_sentences) * TRAIN_SIZE)
-    ]
-    val = unique_knowledge_sentences[
-        int(len(unique_knowledge_sentences) * TRAIN_SIZE) :
-    ]
+    train = unique_knowledge_sentences[: int(len(unique_knowledge_sentences) * TRAIN_SIZE)]
+    val = unique_knowledge_sentences[int(len(unique_knowledge_sentences) * TRAIN_SIZE) :]
 
     train_string = "\n".join(["\n".join(list(set(l))) for l in train])
     val_string = "\n".join(["\n".join(list(set(l))) for l in val])

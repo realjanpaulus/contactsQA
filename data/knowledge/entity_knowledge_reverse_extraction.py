@@ -35,6 +35,7 @@ def parse_arguments():
 
 
 def main(args):
+    """Run the main function."""
 
     # Logger
     Path("logs").mkdir(parents=True, exist_ok=True)
@@ -92,7 +93,6 @@ def main(args):
                             )
                     elif folder_name == "zips":
                         for zipcode, values in data.items():
-
                             all_entities = [
                                 entity_type
                                 for entity_type in ENTITY_NAMES.keys()
@@ -125,8 +125,7 @@ def main(args):
     # remove duplicates
     knowledge_sentences.sort()
     unique_knowledge_sentences = list(
-        knowledge_sentences
-        for knowledge_sentences, _ in itertools.groupby(knowledge_sentences)
+        knowledge_sentences for knowledge_sentences, _ in itertools.groupby(knowledge_sentences)
     )
     random.shuffle(unique_knowledge_sentences)
     unique_knowledge_sentences_shorten = unique_knowledge_sentences[:SAMPLE_SIZE]

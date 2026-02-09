@@ -3,8 +3,9 @@ import unicodedata
 
 
 def newline_to_rune(text: str) -> str:
-    """Preprocesses text by replacing various newline representations with the rune 'ᛉ' and
-        additional spaces before and after the rune. Also adds the rune 'ᛉ' to the end of the text.
+    r"""Convert newlines to runes.
+
+    Preprocesses text by replacing various newline representations with the rune 'ᛉ' and additional spaces before and after the rune. Also adds the rune 'ᛉ' to the end of the text.
 
     Examples
     --------
@@ -28,7 +29,7 @@ def newline_to_rune(text: str) -> str:
 
 
 def trim_whitespaces(text: str) -> str:
-    """Reduces all whitespace in a string to a single whitespace.
+    """Reduce all whitespace in a string to a single whitespace.
 
     Examples
     --------
@@ -53,7 +54,7 @@ def trim_whitespaces(text: str) -> str:
 
 
 def normalize_special_characters(text: str) -> str:
-    """Normalize special characters.
+    r"""Normalize special characters.
 
     Examples
     --------
@@ -84,13 +85,15 @@ def normalize_special_characters(text: str) -> str:
 
 
 def preprocessing(text: str, lowercase: bool = True) -> str:
-    """Preprocesses string. The following methods are applied:
-        - Text to lowercase.
-        - Replacing newlines with the rune symbol 'ᛉ' and additional spaces.
-        - Normalize special characters
-            - \xa0 --> ' '
-            -  ’ --> '
-        - Trim whitespaces to a single whitespace
+    r"""Preprocess strings.
+
+    The following methods are applied:
+    - Text to lowercase.
+    - Replacing newlines with the rune symbol 'ᛉ' and additional spaces.
+    - Normalize special characters
+        - \xa0 --> ' '
+        -  ’ --> '
+    - Trim whitespaces to a single whitespace
 
     Examples
     --------

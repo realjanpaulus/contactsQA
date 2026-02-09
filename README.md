@@ -1,17 +1,20 @@
 # contactsQA
+
+> :exclamation: The code and experiments in this repository were developed beginning of 2022 as part of a master's thesis and may therefore be outdated.
+
 Extraction of contact entities from address blocks and imprints with Extractive Question Answering.
 
 
-## Goal
+The goal is convert an input like
 
-Input:
 ```
 Dr. Max Mustermann
 Hauptstraße 123
 97070 Würzburg
 ```
 
-Output:
+to the following output:
+
 ```
 entities = {
   "city" : "Würzburg",
@@ -32,7 +35,12 @@ entities = {
 
 ## Getting started
 
-### Creating a dataset
+
+1. Create a dataset
+2. Train a model
+3. Use the model for predictions
+
+### Dataset
 
 Due to data protection reasons, no dataset is included in this repository. You need to create a dataset in the SQuAD format, see https://huggingface.co/datasets/squad.
 Create the dataset in the `jsonl`-format where one line looks like this:
@@ -88,7 +96,7 @@ If you allow unanswerable questions like in SQuAD v2.0, add a `-na` behind the d
 ```
 
 
-### Training a model
+### Training
 
 Example command for training and evaluating a dataset inside the `crawl-na` directory:
 
@@ -110,44 +118,3 @@ python app/qa-pipeline.py \
 --no_answers \
 --overwrite_output_dir;
 ```
-
-## Virtual Environment Setup
-
-Create and activate the environment (the python version and the environment name can vary at will):
-
-```sh
-$ python3.9 -m venv .env
-$ source .env/bin/activate
-```
-
-To install the project's dependencies, activate the virtual environment and simply run (requires [poetry](https://python-poetry.org/)):
-
-```sh
-$ poetry install
-```
-
-Alternatively, use the following:
-
-```sh
-$ pip install -r requirements.txt
-```
-
-Deactivate the environment:
-
-```sh
-$ deactivate
-```
-
-### Troubleshooting
-
-Common error:
-
-```sh
-ModuleNotFoundError: No module named 'setuptools'
-```
-
-The solution is to upgrade `setuptools` and then run `poetry install` or `poetry update` afterwards:
-
-```sh
-pip install --upgrade setuptools
-````
